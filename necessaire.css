@@ -569,30 +569,47 @@ a {
   display: grid;
   grid-template-columns: 1.25fr 0.75fr;
   gap: 2.5rem;
-  align-items: start;
+  align-items: stretch;
   margin-bottom: 3.5rem;
 }
 
 .cards-stack-col {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
+  height: 100%;
 }
 
-.feature-card {
+.cards-stack-col .feature-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 1.75rem 2rem;
+  padding: 1.5rem 1.85rem;
   position: relative;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 0.35s ease, 
+              box-shadow 0.35s ease,
+              opacity 0.35s ease,
+              filter 0.35s ease;
   box-shadow: var(--shadow-card);
 }
 
-.feature-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-hover);
-  box-shadow: 0 25px 50px -15px rgba(0, 0, 0, 0.9);
+/* Efeito spotlight interativo: o card sob hover ganha destaque suave */
+.cards-stack-col:hover .feature-card:not(:hover) {
+  opacity: 0.78;
+  filter: grayscale(0.2);
+  transform: scale(0.992);
+}
+
+.cards-stack-col .feature-card:hover {
+  transform: translateY(-4px) scale(1.012);
+  z-index: 3;
+  border-color: rgba(0, 229, 255, 0.6);
+  box-shadow: 0 25px 50px -15px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 229, 255, 0.18);
 }
 
 .highlight-card {
@@ -661,9 +678,10 @@ a {
 /* Card Stacked Split (Photo + Text) */
 .card-stacked-split {
   display: grid;
-  grid-template-columns: 140px 1fr;
+  grid-template-columns: 130px 1fr;
   gap: 1.5rem;
   align-items: center;
+  width: 100%;
 }
 
 .card-thumb-wrap {
@@ -759,6 +777,9 @@ a {
 
 /* Coluna Lateral: Shorts */
 .shorts-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   position: sticky;
   top: 90px;
 }
@@ -770,6 +791,17 @@ a {
   padding: 1.5rem;
   box-shadow: var(--shadow-card);
   text-align: center;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.video-embed-card:hover {
+  border-color: rgba(255, 0, 127, 0.45);
+  box-shadow: 0 25px 50px -15px rgba(0, 0, 0, 0.9), 0 0 30px rgba(255, 0, 127, 0.15);
 }
 
 .shorts-badge {
@@ -936,6 +968,48 @@ a {
   transform: translateY(0);
 }
 
+/* ================= ENTRADAS DIRECIONAIS NÃO-CANSATIVAS (UP, DOWN, LEFT, RIGHT) ================= */
+.anim-enter {
+  opacity: 0;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.anim-up {
+  transform: translateY(28px);
+}
+
+.anim-down {
+  transform: translateY(-28px);
+}
+
+.anim-left {
+  transform: translateX(-32px);
+}
+
+.anim-right {
+  transform: translateX(32px);
+}
+
+.anim-enter.is-revealed {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.delay-1 { transition-delay: 0.12s; }
+.delay-2 { transition-delay: 0.24s; }
+.delay-3 { transition-delay: 0.36s; }
+.delay-4 { transition-delay: 0.48s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-enter, .scroll-step {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+}
+
 /* Efeito de brilho e feedback táctil em botões primários */
 .btn-primary {
   position: relative;
@@ -1054,6 +1128,8 @@ a {
   padding: 1.25rem 2rem;
   display: flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: 1.25rem;
   width: 100%;
   max-width: 100%;
@@ -1082,6 +1158,7 @@ a {
   font-size: 1rem;
   color: #fef08a;
   line-height: 1.5;
+  text-align: center;
 }
 
 .alert-text strong {

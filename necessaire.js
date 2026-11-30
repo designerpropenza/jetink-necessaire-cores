@@ -483,22 +483,23 @@
       stepsObserver.observe(stepsSection);
     }
 
-    // Observer individual para cada elemento animável (Dobra 2, Dobra 3, Dobra 4)
-    const revealObserver = new IntersectionObserver((entries) => {
+    // Observer individual para cada elemento animável (Dobra 1, Dobra 2, Dobra 3, Dobra 4)
+    const revealObserver = new IntersectionObserver((entries, obs) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-revealed');
+          obs.unobserve(entry.target);
         }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-    $$('.reveal-on-scroll, .feature-card, .scroll-step, .alert-banner, .form-card-wrapper').forEach(el => {
+    $$('.reveal-on-scroll, .anim-enter, .feature-card, .scroll-step, .alert-banner, .form-card-wrapper').forEach(el => {
       revealObserver.observe(el);
     });
   } else {
     // Fallback gracioso para navegadores sem IntersectionObserver
     scrollSteps.forEach(s => s.classList.add('is-revealed'));
-    $$('.reveal-on-scroll, .feature-card').forEach(el => el.classList.add('is-revealed'));
+    $$('.reveal-on-scroll, .anim-enter, .feature-card').forEach(el => el.classList.add('is-revealed'));
   }
 
   /* -------------------------------------------------------------
