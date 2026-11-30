@@ -16,7 +16,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: 🔍 Inspect FTP Paths
+      - name: 🧹 Prepare Hostinger Subdomain Root
         env:
           FTP_HOST: ${{ secrets.FTP_SERVER || secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USERNAME || secrets.FTP_USER }}
@@ -35,19 +35,19 @@ jobs:
           ftp.login(user, passwd)
           print('Initial pwd:', ftp.pwd())
 
-          try:
-              ftp.cwd('/')
-              print('After cwd /:', ftp.pwd())
-              ftp.retrlines('LIST')
-          except Exception as e:
-              print('cwd / failed:', e)
+          ftp.cwd('/')
+          print('Switched to root:', ftp.pwd())
+          items = ftp.nlst()
+          print('Root items:', items)
 
-          try:
-              ftp.cwd('..')
-              print('After cwd ..:', ftp.pwd())
-              ftp.retrlines('LIST')
-          except Exception as e:
-              print('cwd .. failed:', e)
+          # Remover default.php que bloqueia o subdominio exibindo a pagina 'Em breve' da Hostinger
+          for target in ['default.php', 'default.html']:
+              if target in items or f'/{target}' in items:
+                  try:
+                      ftp.delete(target)
+                      print(f'Removed {target} successfully!')
+                  except Exception as e:
+                      print(f'Could not delete {target}:', e)
 
           ftp.quit()
           "
@@ -60,7 +60,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD || secrets.FTP_PASS }}
           protocol: ftp
           port: 21
-          server-dir: ${{ secrets.FTP_REMOTE_DIR || secrets.FTP_DIR || 'public_html/' }}
+          server-dir: ${{ secrets.FTP_REMOTE_DIR || secrets.FTP_DIR || '/' }}
           exclude: |
             **/.git*
             **/.git*/**
