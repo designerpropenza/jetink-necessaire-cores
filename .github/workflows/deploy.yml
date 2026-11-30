@@ -33,23 +33,22 @@ jobs:
           print(f'Connecting to {host}...')
           ftp = ftplib.FTP(host)
           ftp.login(user, passwd)
-          print('Current directory:', ftp.pwd())
-          print('Listing current directory:')
-          ftp.retrlines('LIST')
+          print('Initial pwd:', ftp.pwd())
 
-          def explore(path, depth=0):
-              if depth > 3: return
-              try:
-                  items = ftp.nlst(path)
-                  print(f'Items in {path}:', items)
-                  for it in items:
-                      base = it.split('/')[-1]
-                      if any(k in base.lower() for k in ['pre', 'necessaire', 'sub', 'domain', 'public_html', 'jetink']):
-                          explore(it, depth+1)
-              except Exception as e:
-                  print(f'Error exploring {path}:', e)
+          try:
+              ftp.cwd('/')
+              print('After cwd /:', ftp.pwd())
+              ftp.retrlines('LIST')
+          except Exception as e:
+              print('cwd / failed:', e)
 
-          explore(ftp.pwd())
+          try:
+              ftp.cwd('..')
+              print('After cwd ..:', ftp.pwd())
+              ftp.retrlines('LIST')
+          except Exception as e:
+              print('cwd .. failed:', e)
+
           ftp.quit()
           "
 
