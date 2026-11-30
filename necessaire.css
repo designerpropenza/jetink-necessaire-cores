@@ -999,9 +999,12 @@ a {
 }
 
 .steps-cta {
-  display: flex;
-  justify-content: center;
-  margin-top: 1rem;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 2.5rem auto 0 auto !important;
+  text-align: center;
 }
 
 /* ================= DOBRA 4: FORMULÁRIO EM 1 ETAPA COMPLETA ================= */
