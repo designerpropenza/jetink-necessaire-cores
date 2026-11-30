@@ -558,4 +558,31 @@
     }, { passive: true });
   }
 
+  /* -------------------------------------------------------------
+     9. PLAYER FACADE PARA YOUTUBE SHORTS (ALTA PERFORMANCE & ZERO LAG)
+     ------------------------------------------------------------- */
+  const shortsFacade = $('#shorts-facade');
+  const shortsBox = $('#shorts-video-box');
+  if (shortsFacade && shortsBox) {
+    const loadAndPlayShorts = () => {
+      shortsBox.innerHTML = `
+        <iframe 
+          src="https://www.youtube-nocookie.com/embed/D4nRhC1eVAg?autoplay=1&rel=0&modestbranding=1&playsinline=1" 
+          title="Necessaire C.O.R.E.S Jetink - Demonstração em Vídeo" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+          allowfullscreen
+          style="position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:inherit;"
+        ></iframe>
+      `;
+    };
+
+    shortsFacade.addEventListener('click', loadAndPlayShorts);
+    shortsFacade.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        loadAndPlayShorts();
+      }
+    });
+  }
+
 })();
