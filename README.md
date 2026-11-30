@@ -76,15 +76,19 @@ Para receber todos os leads direto em uma planilha Google em tempo real, crie um
 
 ---
 
-## 🛡️ Google reCAPTCHA
+## 🛡️ Cloudflare Turnstile (Proteção Anti-bot de Alta Conversão)
 
-1. Acesse o console do [Google reCAPTCHA](https://www.google.com/recaptcha/admin).
-2. Registre seu domínio (ex: `jetink.com.br` ou o domínio da Hostinger).
-3. Escolha **reCAPTCHA v2 (Não sou um robô)**.
-4. No arquivo `necessaire.html` (e `index.html`), substitua `6LeIxacZAAAAAFvvYQ_X_SUA_CHAVE_AQUI` pela sua **Site Key** no elemento:
-   ```html
-   <div class="g-recaptcha" data-sitekey="SUA_CHAVE_SITE_KEY_AQUI" data-theme="dark"></div>
-   ```
+O projeto está configurado com o Cloudflare Turnstile no Passo 2 do formulário.
+
+- **Site Key (Pública - já integrada no HTML):**
+  `0x4AAAAAAGZ-mo2wqioG9qdD`
+- **Secret Key (Privada - para validação no backend/webhook):**
+  `0x4AAAAAAGZ-mkMZDlJzJ3XQDtuuGIzBdVI`
+
+### Validação no Backend (PHP / Hostinger ou Google Apps Script):
+Envie um POST para `https://challenges.cloudflare.com/turnstile/v0/siteverify` com:
+- `secret`: `0x4AAAAAAGZ-mkMZDlJzJ3XQDtuuGIzBdVI`
+- `response`: token recebido no payload (`cf_turnstile_response`)
 
 ---
 

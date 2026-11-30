@@ -43,6 +43,17 @@
   const inputRevenda = $('#campo-revenda');
   const inputConsentimento = $('#campo-consentimento');
 
+  // Cloudflare Turnstile token handler
+  let turnstileToken = null;
+  window.onTurnstileSuccess = function(token) {
+    turnstileToken = token;
+    const errTurnstile = $('#err-turnstile');
+    if (errTurnstile) errTurnstile.style.display = 'none';
+  };
+  window.onTurnstileExpired = function() {
+    turnstileToken = null;
+  };
+
   /* -------------------------------------------------------------
      WEBHOOK / CRM ENDPOINT CONFIGURÁVEL
      Para enviar os leads para o Google Sheets / CRM da Jetink:
@@ -291,14 +302,27 @@
       clearError(inputConsentimento, '#err-consentimento');
     }
 
-    // Valida reCAPTCHA se ativo em produção
+    // Valida Cloudflare Turnstile anti-bot
+    const errTurnstile = $('#err-turnstile');
+    const cfTurnstileEl = $('.cf-turnstile');
+    if (cfTurnstileEl) {
+      const cfInput = $('[name="cf-turnstile-response"]');
+      const token = turnstileToken || (cfInput ? cfInput.value : null);
+      if (!token) {
+        if (errTurnstile) errTurnstile.style.display = 'block';
+        isValid = false;
+      } else {
+        if (errTurnstile) errTurnstile.style.display = 'none';
+      }
+    }
+
+    // Fallback gracioso para reCAPTCHA caso ainda exista em alguma tela
     const errRecaptcha = $('#err-recaptcha');
     if (typeof window.grecaptcha !== 'undefined' && typeof window.grecaptcha.getResponse === 'function') {
       try {
         const recaptchaResp = window.grecaptcha.getResponse();
         const recaptchaWidget = $('.g-recaptcha');
         const siteKey = recaptchaWidget ? recaptchaWidget.getAttribute('data-sitekey') : '';
-        // Se a chave não for a de template/placeholder, exige validação
         if (siteKey && !siteKey.includes('SUA_CHAVE_AQUI') && !recaptchaResp) {
           if (errRecaptcha) errRecaptcha.style.display = 'block';
           isValid = false;
@@ -400,6 +424,7 @@
         revenda: inputRevenda.value.trim() || 'Não informada / Ainda não compra',
         tempo_uso: tempoChecked ? tempoChecked.value : '',
         consentimento: true,
+        cf_turnstile_response: turnstileToken || ($('[name="cf-turnstile-response"]') ? $('[name="cf-turnstile-response"]').value : ''),
         utm_source: $('#utm_source') ? $('#utm_source').value : '',
         utm_medium: $('#utm_medium') ? $('#utm_medium').value : '',
         utm_campaign: $('#utm_campaign') ? $('#utm_campaign').value : '',
