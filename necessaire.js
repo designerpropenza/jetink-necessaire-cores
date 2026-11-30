@@ -458,41 +458,47 @@
     });
   }
 
-      // Centraliza a confirmação no campo de visão
-      formCardContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
-
   /* -------------------------------------------------------------
-     6. SCROLL REVEAL SEQUENCIAL — DOBRA 3 (PASSO 1 -> PASSO 2 -> PASSO 3)
+     6. ANIMAÇÕES FLUIDAS & SCROLL REVEAL (INTERSECTION OBSERVER)
      ------------------------------------------------------------- */
   const stepsSection = $('#como-funciona');
   const scrollSteps = $$('.scroll-step');
 
-  if (stepsSection && scrollSteps.length) {
-    function checkStepScroll() {
-      const rect = stepsSection.getBoundingClientRect();
-      const windowH = window.innerHeight;
+  if ('IntersectionObserver' in window) {
+    // Revela os 3 passos sequencialmente com efeito cascata fluido
+    if (stepsSection && scrollSteps.length) {
+      const stepsObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            scrollSteps.forEach((step, idx) => {
+              setTimeout(() => {
+                step.classList.add('is-revealed');
+              }, idx * 160);
+            });
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
 
-      // Posição relativa do topo da seção em relação à viewport
-      // Quando a seção chega a 75% da viewport -> Passo 1 aparece
-      if (rect.top <= windowH * 0.75) {
-        scrollSteps[0] && scrollSteps[0].classList.add('is-revealed');
-      }
-
-      // Conforme rola mais e atinge 50% -> Passo 2 aparece
-      if (rect.top <= windowH * 0.50) {
-        scrollSteps[1] && scrollSteps[1].classList.add('is-revealed');
-      }
-
-      // Conforme rola mais e atinge 25% -> Passo 3 aparece
-      if (rect.top <= windowH * 0.25) {
-        scrollSteps[2] && scrollSteps[2].classList.add('is-revealed');
-      }
+      stepsObserver.observe(stepsSection);
     }
 
-    window.addEventListener('scroll', checkStepScroll, { passive: true });
-    checkStepScroll(); // Executa ao carregar
+    // Observer individual para cada elemento animável (Dobra 2, Dobra 3, Dobra 4)
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    $$('.reveal-on-scroll, .feature-card, .scroll-step, .alert-banner, .form-card-wrapper').forEach(el => {
+      revealObserver.observe(el);
+    });
+  } else {
+    // Fallback gracioso para navegadores sem IntersectionObserver
+    scrollSteps.forEach(s => s.classList.add('is-revealed'));
+    $$('.reveal-on-scroll, .feature-card').forEach(el => el.classList.add('is-revealed'));
   }
 
   /* -------------------------------------------------------------
