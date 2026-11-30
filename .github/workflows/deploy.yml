@@ -16,6 +16,43 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: 🔍 Inspect FTP Paths
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER || secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USERNAME || secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASSWORD || secrets.FTP_PASS }}
+        run: |
+          python3 -c "
+          import ftplib
+          import os
+
+          host = os.environ['FTP_HOST']
+          user = os.environ['FTP_USER']
+          passwd = os.environ['FTP_PASS']
+
+          print(f'Connecting to {host}...')
+          ftp = ftplib.FTP(host)
+          ftp.login(user, passwd)
+          print('Current directory:', ftp.pwd())
+          print('Listing current directory:')
+          ftp.retrlines('LIST')
+
+          def explore(path, depth=0):
+              if depth > 3: return
+              try:
+                  items = ftp.nlst(path)
+                  print(f'Items in {path}:', items)
+                  for it in items:
+                      base = it.split('/')[-1]
+                      if any(k in base.lower() for k in ['pre', 'necessaire', 'sub', 'domain', 'public_html', 'jetink']):
+                          explore(it, depth+1)
+              except Exception as e:
+                  print(f'Error exploring {path}:', e)
+
+          explore(ftp.pwd())
+          ftp.quit()
+          "
+
       - name: 📂 Sync files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
