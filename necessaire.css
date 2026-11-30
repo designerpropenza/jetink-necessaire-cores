@@ -426,13 +426,13 @@ a {
 
 .stage-frame {
   position: relative;
-  width: 70%;
-  max-width: 420px;
-  background: radial-gradient(circle at 50% 30%, #172233 0%, #0d131f 70%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: 0 35px 80px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  width: 72%;
+  max-width: 440px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
   transition: transform 0.4s ease;
   z-index: 1;
   margin-bottom: 25px;
@@ -447,34 +447,34 @@ a {
   width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: contain;
-  padding: 1.5rem 1.5rem 2rem;
+  padding: 0;
   transition: transform 0.4s ease, filter 0.4s ease;
   display: block;
-  filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.8));
+  filter: drop-shadow(0 20px 35px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 45px rgba(0, 229, 255, 0.18));
 }
 
 .stage-frame:hover .hero-img {
-  transform: scale(1.05);
-  filter: drop-shadow(0 20px 40px rgba(0, 229, 255, 0.3));
+  transform: scale(1.03);
+  filter: drop-shadow(0 25px 45px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 55px rgba(0, 229, 255, 0.28));
 }
 
 .stage-overlay-tag {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
-  max-width: 240px;
+  top: -2.35rem;
+  left: 0.5rem;
+  max-width: 270px;
   background: rgba(7, 10, 15, 0.94);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 0.95rem;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.76rem;
   font-weight: 600;
   color: #ffffff;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7), 0 0 15px rgba(0, 229, 255, 0.18);
   z-index: 2;
   white-space: nowrap;
 }
@@ -1969,6 +1969,13 @@ select.form-control option {
 
   .stage-frame {
     width: 80%;
+  }
+
+  .stage-overlay-tag {
+    top: -2rem;
+    left: 0;
+    font-size: 0.7rem;
+    padding: 0.4rem 0.75rem;
   }
 
   .taissa-hero-wrap {
