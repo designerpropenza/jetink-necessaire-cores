@@ -55,33 +55,107 @@
   };
 
   /* -------------------------------------------------------------
-     WEBHOOK / CRM ENDPOINT CONFIGURÁVEL
-     Para enviar os leads para o Google Sheets / CRM da Jetink:
-     Insira aqui a URL do seu Webhook ou Google Apps Script Web App
+     RASTREAMENTO PADRÃO (GTM + dataLayer + /api/lead + LGPD)
      ------------------------------------------------------------- */
-  const WEBHOOK_URL = window.JETINK_WEBHOOK_URL || ''; 
+  const TRACKING_CFG = window.__TRACKING_CONFIG__ || {
+    endpointDir: 'jt',
+    cookieSigla: 'jt',
+    cookiePrivacidade: 'jetink_privacidade',
+    cookieDominio: '.jetink.com.br',
+    formId: 'lista_vip',
+    formName: 'Lista VIP Necessaire CORES'
+  };
 
-  async function sendLeadToCRM(payload) {
-    if (!WEBHOOK_URL) {
-      console.info('ℹ️ Webhook URL não configurada. O lead foi salvo localmente no navegador.', payload);
-      return false;
-    }
+  const COOKIE_ORIGEM = `${TRACKING_CFG.cookieSigla || 'jt'}_origem`;
+  const PARAMS_ORIGEM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
+
+  function lerCookie(nome) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + nome.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&') + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function gravarCookie(nome, valor, dias) {
+    const exp = new Date(Date.now() + dias * 864e5).toUTCString();
+    const dom = TRACKING_CFG.cookieDominio ? `; domain=${TRACKING_CFG.cookieDominio}` : '';
+    const sec = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${nome}=${encodeURIComponent(valor)}; expires=${exp}; path=/${dom}; SameSite=Lax${sec}`;
+  }
+
+  function lerOrigem() {
     try {
-      // Envio assíncrono compatível com Google Apps Script e Webhooks
-      await fetch(WEBHOOK_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-      console.info('📡 Lead enviado com sucesso para o endpoint remoto:', WEBHOOK_URL);
-      return true;
-    } catch (err) {
-      console.warn('⚠️ Falha ao transmitir lead para o endpoint remoto:', err);
-      return false;
-    }
+      const v = lerCookie(COOKIE_ORIGEM);
+      return v ? JSON.parse(decodeURIComponent(escape(atob(v)))) : {};
+    } catch (e) { return {}; }
+  }
+
+  function capturarOrigem() {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const novos = {};
+      PARAMS_ORIGEM.forEach((p) => { if (q.get(p)) novos[p] = q.get(p).slice(0, 300); });
+      const atual = lerOrigem();
+      if (Object.keys(novos).length || !atual.landing_page) {
+        const dados = {
+          ...novos,
+          landing_page: window.location.href.split('#')[0].slice(0, 500),
+          referrer: (document.referrer || '').slice(0, 500),
+          ts: new Date().toISOString()
+        };
+        gravarCookie(COOKIE_ORIGEM, btoa(unescape(encodeURIComponent(JSON.stringify(dados)))), 90);
+      }
+    } catch (e) {}
+  }
+
+  function dl(dados) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(dados);
+  }
+
+  capturarOrigem();
+  dl({ event: 'page_view', page_path: location.pathname, tipo_pagina: 'lp' });
+
+  async function enviarLead(payload) {
+    const origem = lerOrigem();
+    const corpo = {
+      form_id: TRACKING_CFG.formId || 'lista_vip',
+      form_name: TRACKING_CFG.formName || 'Lista VIP Necessaire CORES',
+      nome: payload.nome,
+      email: payload.email,
+      telefone: (payload.whatsapp || '').replace(/\D/g, ''),
+      cidade: payload.cidade,
+      estado: payload.estado,
+      revenda: payload.revenda,
+      tempo_uso: payload.tempo_uso,
+      value: 0,
+      page_url: window.location.href.split('#')[0],
+      landing_page: origem.landing_page || '',
+      referrer: origem.referrer || document.referrer || '',
+      utm_source: origem.utm_source || payload.utm_source || '',
+      utm_medium: origem.utm_medium || payload.utm_medium || '',
+      utm_campaign: origem.utm_campaign || payload.utm_campaign || '',
+      utm_term: origem.utm_term || payload.utm_term || '',
+      utm_content: origem.utm_content || payload.utm_content || '',
+      gclid: origem.gclid || '',
+      gbraid: origem.gbraid || '',
+      wbraid: origem.wbraid || '',
+      fbclid: origem.fbclid || '',
+      fbp: lerCookie('_fbp'),
+      fbc: lerCookie('_fbc'),
+      website: payload.website || '',
+      timestamp: payload.submitted_at || new Date().toISOString()
+    };
+
+    const envio = fetch('/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+      credentials: 'same-origin',
+      keepalive: true
+    }).then((r) => r.json()).catch(() => ({}));
+
+    const limite = new Promise((ok) => setTimeout(() => ok({}), 2500));
+    const resp = await Promise.race([envio, limite]);
+    return resp.lead_id || ('web_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
   }
 
   /* -------------------------------------------------------------
@@ -128,7 +202,6 @@
       }
       e.target.value = v;
       clearError(inputWhatsapp, '#err-whatsapp');
-      saveAllToStorage();
     });
   }
 
@@ -164,7 +237,6 @@
         if (input === inputNome) clearError(inputNome, '#err-nome');
         if (input === inputEmail) clearError(inputEmail, '#err-email');
         if (input === inputCidade) clearError(inputCidade, '#err-cidade');
-        saveAllToStorage();
       });
     }
   });
@@ -172,66 +244,20 @@
   if (selectEstado) {
     selectEstado.addEventListener('change', () => {
       clearError(selectEstado, '#err-estado');
-      saveAllToStorage();
     });
   }
 
   $$('input[name="tempo_uso"]').forEach(radio => {
     radio.addEventListener('change', () => {
       clearError($('#err-tempo'), '#err-tempo');
-      saveAllToStorage();
     });
   });
 
   if (inputConsentimento) {
     inputConsentimento.addEventListener('change', () => {
       clearError(inputConsentimento, '#err-consentimento');
-      saveAllToStorage();
     });
   }
-
-  /* -------------------------------------------------------------
-     4. AUTOSAVE LOCAL
-     ------------------------------------------------------------- */
-  const STORAGE_KEY = 'jetink_lead_draft';
-
-  function saveAllToStorage() {
-    try {
-      const selectedTempo = $('input[name="tempo_uso"]:checked');
-      const draft = {
-        nome: inputNome ? inputNome.value.trim() : '',
-        email: inputEmail ? inputEmail.value.trim() : '',
-        whatsapp: inputWhatsapp ? inputWhatsapp.value.trim() : '',
-        cidade: inputCidade ? inputCidade.value.trim() : '',
-        estado: selectEstado ? selectEstado.value : '',
-        revenda: inputRevenda ? inputRevenda.value.trim() : '',
-        tempo_uso: selectedTempo ? selectedTempo.value : '',
-        consentimento: inputConsentimento ? inputConsentimento.checked : false,
-        savedAt: new Date().toISOString()
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-    } catch (e) {}
-  }
-
-  function restoreDraft() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const data = JSON.parse(raw);
-      if (data.nome && inputNome) inputNome.value = data.nome;
-      if (data.email && inputEmail) inputEmail.value = data.email;
-      if (data.whatsapp && inputWhatsapp) inputWhatsapp.value = data.whatsapp;
-      if (data.cidade && inputCidade) inputCidade.value = data.cidade;
-      if (data.estado && selectEstado) selectEstado.value = data.estado;
-      if (data.revenda && inputRevenda) inputRevenda.value = data.revenda;
-      if (data.tempo_uso) {
-        const rad = $(`input[name="tempo_uso"][value="${data.tempo_uso}"]`);
-        if (rad) rad.checked = true;
-      }
-    } catch (e) {}
-  }
-
-  restoreDraft();
 
   /* -------------------------------------------------------------
      5. NAVEGAÇÃO DO FORMULÁRIO EM 2 PASSOS (WIZARD)
@@ -340,31 +366,6 @@
     btnGotoStep2.addEventListener('click', () => {
       if (!validateStep1()) return;
 
-      // Salva contato imediatamente (salvamento de abandono)
-      saveAllToStorage();
-      const partialLead = {
-        etapa: 1,
-        status: 'parcial_etapa_1',
-        nome: inputNome.value.trim(),
-        email: inputEmail.value.trim(),
-        whatsapp: inputWhatsapp.value.trim(),
-        utm_source: $('#utm_source') ? $('#utm_source').value : '',
-        utm_medium: $('#utm_medium') ? $('#utm_medium').value : '',
-        utm_campaign: $('#utm_campaign') ? $('#utm_campaign').value : '',
-        saved_at: new Date().toISOString()
-      };
-      try {
-        localStorage.setItem('jetink_lead_step1_saved', JSON.stringify(partialLead));
-      } catch (e) {}
-
-      // Evento de micro-conversão (Contato iniciado)
-      if (typeof window.fbq === 'function') {
-        window.fbq('track', 'Contact', { content_name: 'Etapa 1 Concluída' });
-      }
-      if (typeof window.gtag === 'function') {
-        window.gtag('event', 'lead_step_1_completed', { event_category: 'Engajamento' });
-      }
-
       // Transição visual para a etapa 2
       step1Panel.classList.add('is-hidden');
       step2Panel.classList.remove('is-hidden');
@@ -414,6 +415,8 @@
 
       const tempoChecked = $('input[name="tempo_uso"]:checked');
 
+      const honeypotInput = $('#campo-website');
+
       // Monta objeto com todos os campos estruturados
       const leadPayload = {
         nome: inputNome.value.trim(),
@@ -424,6 +427,7 @@
         revenda: inputRevenda.value.trim() || 'Não informada / Ainda não compra',
         tempo_uso: tempoChecked ? tempoChecked.value : '',
         consentimento: true,
+        website: honeypotInput ? honeypotInput.value : '',
         cf_turnstile_response: turnstileToken || ($('[name="cf-turnstile-response"]') ? $('[name="cf-turnstile-response"]').value : ''),
         utm_source: $('#utm_source') ? $('#utm_source').value : '',
         utm_medium: $('#utm_medium') ? $('#utm_medium').value : '',
@@ -434,41 +438,33 @@
         submitted_at: new Date().toISOString()
       };
 
-      // Disparo de Eventos de Conversão (Pixel Meta & Google Analytics 4)
-      if (typeof window.fbq === 'function') {
-        window.fbq('track', 'Lead', {
-          content_name: 'Lista de Antecipação Necessaire C.O.R.E.S',
-          status: 'registered',
-          city: leadPayload.cidade,
-          region: leadPayload.estado,
-          lead_source: leadPayload.revenda,
-          time_usage: leadPayload.tempo_uso
-        });
-      }
+      // Envia para /api/lead (n8n) e aguarda o lead_id do servidor (máx. 2,5s)
+      const leadId = await enviarLead(leadPayload);
+      const origem = lerOrigem();
+      const partesNome = leadPayload.nome.split(/\s+/);
+      const formId = TRACKING_CFG.formId || 'lista_vip';
+      const telDigits = leadPayload.whatsapp.replace(/\D/g, '');
 
-      if (typeof window.gtag === 'function') {
-        window.gtag('event', 'generate_lead', {
-          event_category: 'Engajamento',
-          event_label: 'Necessaire C.O.R.E.S Jetink',
-          lead_state: leadPayload.estado,
-          lead_reseller: leadPayload.revenda,
-          lead_time_usage: leadPayload.tempo_uso
-        });
-      }
-
-      // Envio para o Webhook / Google Sheets / CRM
-      await sendLeadToCRM(leadPayload);
-
-      // Salva no histórico de Leads da sessão
-      try {
-        const history = JSON.parse(localStorage.getItem('jetink_leads_submitted') || '[]');
-        history.push(leadPayload);
-        localStorage.setItem('jetink_leads_submitted', JSON.stringify(history));
-        localStorage.removeItem(STORAGE_KEY); // Limpa rascunho
-      } catch (err) {}
-
-      // Log informativo no console para auditoria / integrações
-      console.info('🚀 Lead Jetink capturado com sucesso:', leadPayload);
+      // Empurra evento padrão no dataLayer (GTM envia para GA4, Meta e /jt/e.php)
+      dl({
+        event: `lead_${formId}`,
+        lead_id: leadId,
+        event_id: `lead_${leadId}`,
+        nome_completo: leadPayload.nome,
+        nome: partesNome[0] || '',
+        sobrenome: partesNome.slice(1).join(' '),
+        email: leadPayload.email.toLowerCase(),
+        telefone: telDigits.startsWith('55') ? telDigits : `55${telDigits}`,
+        cidade: leadPayload.cidade,
+        estado: leadPayload.estado,
+        revenda: leadPayload.revenda,
+        tempo_uso: leadPayload.tempo_uso,
+        utm_source: origem.utm_source || leadPayload.utm_source || '',
+        utm_medium: origem.utm_medium || leadPayload.utm_medium || '',
+        utm_campaign: origem.utm_campaign || leadPayload.utm_campaign || '',
+        utm_term: origem.utm_term || leadPayload.utm_term || '',
+        utm_content: origem.utm_content || leadPayload.utm_content || ''
+      });
 
       // Atualiza tela de sucesso com os dados reais
       if (confirmedWhatsappEl) confirmedWhatsappEl.textContent = leadPayload.whatsapp;
@@ -607,6 +603,42 @@
         e.preventDefault();
         loadAndPlayShorts();
       }
+    });
+  }
+
+  /* -------------------------------------------------------------
+     10. CLIQUE WHATSAPP & AVISO DE PRIVACIDADE (LGPD)
+     ------------------------------------------------------------- */
+  $$('a[href*="wa.me"], a[href*="api.whatsapp.com"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      dl({
+        event: 'clique_whatsapp',
+        cta: link.dataset.cta || 'whatsapp',
+        href: link.href
+      });
+    });
+  });
+
+  const avisoPriv = $('#aviso-privacidade');
+  const btnEntendi = $('#btn-privacy-entendi');
+  const cookiePrivNome = TRACKING_CFG.cookiePrivacidade || 'jetink_privacidade';
+
+  if (avisoPriv && !lerCookie(cookiePrivNome)) {
+    avisoPriv.classList.remove('is-hidden');
+  }
+
+  if (btnEntendi && avisoPriv) {
+    btnEntendi.addEventListener('click', async () => {
+      avisoPriv.classList.add('is-hidden');
+      try {
+        await fetch(`/${TRACKING_CFG.endpointDir || 'jt'}/p.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ medicao: 1, anuncios: 1, origem: 'entendi' })
+        });
+      } catch (e) {}
+      dl({ event: 'privacidade_atualizada' });
     });
   }
 

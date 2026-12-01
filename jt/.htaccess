@@ -1,0 +1,10 @@
+# Pasta do rastreamento (skill trackeamento-gtm)
+# Sem listagem e sem acesso direto às bibliotecas.
+Options -Indexes
+<FilesMatch "^(lib|google|rastreio-config)\.php$">
+  Require all denied
+</FilesMatch>
+# Nenhuma regra de reescrita do site (SPA) deve valer aqui dentro.
+<IfModule mod_rewrite.c>
+  RewriteEngine Off
+</IfModule>

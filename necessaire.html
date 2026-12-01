@@ -3,6 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- 1. Dados da página + Google Tag Manager pelo próprio domínio (skill trackeamento-gtm) -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ tipo_pagina: 'lp' });
+    (function (w, d, s, l, i) {
+      if (!i || i === 'XXXXXXX' || i === '__GTM_CODE__') return;
+      w[l] = w[l] || [];
+      w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+      j.async = true;
+      j.src = '/jt/l.php?c=' + i;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', '__GTM_CODE__');
+  </script>
+
   <title>Necessaire C.O.R.E.S Jetink | Lista de Antecipação VIP</title>
   <meta name="description" content="A Necessaire C.O.R.E.S Jetink está chegando às revendas. Entre na lista de espera para ser avisado primeiro e garantir a sua enquanto durarem os estoques.">
   <meta name="keywords" content="Jetink, Necessaire CORES, tintas sublimáticas, sublimação, revendas Jetink, costura criativa">
@@ -32,30 +48,6 @@
 
   <!-- Cloudflare Turnstile API -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-
-  <!-- Google tag (gtag.js) GA4 Stub (Pronto para ID de Medição G-XXXXXXXXXX) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SEU_GA4_ID"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    // Substitua 'G-SEU_GA4_ID' pelo seu ID de medição real do GA4
-    gtag('config', 'G-SEU_GA4_ID');
-  </script>
-
-  <!-- Meta Pixel Snippet (Pronto para ID de Produção) -->
-  <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    // fbq('init', 'SEU_PIXEL_ID');
-    // fbq('track', 'PageView');
-  </script>
 </head>
 <body>
 
@@ -428,6 +420,8 @@
               <div class="form-step-panel" id="form-step-1">
                 <!-- Campo 1: Nome -->
                 <div class="input-group">
+                  <!-- Campo isca anti-robô (humano não preenche) -->
+                  <input type="text" name="website" id="campo-website" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
                   <label for="campo-nome" class="form-label">Nome <span class="req">*</span></label>
                   <input 
                     type="text" 
@@ -594,7 +588,7 @@
                     <input type="checkbox" id="campo-consentimento" name="consentimento" required checked>
                     <span class="custom-checkbox"></span>
                     <span class="checkbox-text">
-                      Concordo em receber contato da Jetink sobre esta ação e aceito a <a href="https://jetink.com.br" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.
+                      Autorizo a Jetink Special Liquids a usar estes dados para responder ao meu pedido e declaro que li a <a href="/politica-de-privacidade/" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.
                     </span>
                   </label>
                   <span class="field-error-msg" id="err-consentimento">É necessário concordar para receber o aviso antecipado.</span>
@@ -658,6 +652,7 @@
               <a 
                 href="https://wa.me/5521997152353?text=Ol%C3%A1!%20Acabei%20de%20entrar%20na%20lista%20de%20antecipa%C3%A7%C3%A3o%20da%20Necessaire%20C.O.R.E.S%20Jetink%20e%20gostaria%20de%20tirar%20uma%20d%C3%BAvida." 
                 class="btn btn-whatsapp" 
+                data-cta="confirmacao_lead"
                 target="_blank" 
                 rel="noopener noreferrer"
               >
@@ -699,9 +694,24 @@
       </div>
       <div class="footer-meta">
         <span>Ação válida exclusivamente em revendas participantes, enquanto durarem os estoques.</span>
+        <nav class="footer-privacy-links" aria-label="Privacidade">
+          <a href="/politica-de-privacidade/">Política de Privacidade</a>
+          <span aria-hidden="true">·</span>
+          <a href="/politica-de-privacidade/#preferencias">Configurar cookies</a>
+        </nav>
       </div>
     </div>
   </footer>
+
+  <!-- ================= AVISO DE PRIVACIDADE (LEGÍTIMO INTERESSE) ================= -->
+  <aside id="aviso-privacidade" class="privacy-toast is-hidden" role="region" aria-label="Aviso de privacidade">
+    <p class="privacy-toast-text">
+      Usamos cookies para medir a audiência e os resultados dos nossos anúncios.
+      Saiba mais na <a href="/politica-de-privacidade/">Política de Privacidade</a> ou
+      ajuste em <a href="/politica-de-privacidade/#preferencias">Configurar cookies</a>.
+    </p>
+    <button type="button" id="btn-privacy-entendi" class="privacy-toast-btn">Entendi</button>
+  </aside>
 
   <!-- ================= MOBILE FIXED BOTTOM CTA ================= -->
   <aside class="mobile-sticky-bar" id="mobile-sticky-bar" aria-label="Ação Rápida">
@@ -711,6 +721,7 @@
     </a>
   </aside>
 
-  <script src="necessaire.js?v=8.0"></script>
+  <script src="assets/tracking-env.js"></script>
+  <script src="necessaire.js?v=9.0"></script>
 </body>
 </html>

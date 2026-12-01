@@ -1,0 +1,24 @@
+# Regras de Proteção de Arquivos Sensíveis e Rastreamento (skill trackeamento-gtm)
+# Evita redirect 301 automático (DirectorySlash) em pastas como /api/lead -> /api/lead/,
+# que faria o navegador converter requisições POST em GET e perder o payload.
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Garante que /api/lead (com ou sem barra final) vá direto para index.php sem redirect
+  RewriteRule ^api/lead/?$ /api/lead/index.php [L,QSA]
+
+  # Não reescrever chamadas para a pasta do endpoint nem para a API
+  RewriteRule ^jt/ - [L]
+  RewriteRule ^api/ - [L]
+</IfModule>
+
+# Bloqueia 100% de acesso via navegador a configurações, chaves, ambientes e bancos SQLite
+<FilesMatch "(config\.php|rastreio-config\.php|\.env|\.sqlite|\.jsonl|google-sa\.json)$">
+  Require all denied
+</FilesMatch>
+
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
