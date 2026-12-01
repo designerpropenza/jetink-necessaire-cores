@@ -10,7 +10,6 @@ jobs:
   web-deploy:
     name: 🚀 Deploy to Hostinger
     runs-on: ubuntu-latest
-    environment: production
     steps:
       - name: 🚚 Checkout Repository
         uses: actions/checkout@v4
