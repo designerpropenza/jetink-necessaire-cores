@@ -80,8 +80,13 @@ jobs:
           SCP_CMD="scp -i ~/.ssh/hostinger_key ${SCP_OPTS}"
           RSYNC_RSH="ssh -i ~/.ssh/hostinger_key ${SSH_OPTS}"
 
+          SSH_TRACKING_DIR="$(printf '%s' "$SSH_TRACKING_DIR" | sed 's/^[[:space:]\/]*//;s/[[:space:]\/]*$//')"
+          if [ -z "$SSH_TRACKING_DIR" ]; then
+            SSH_TRACKING_DIR="domains/prenecessaire2027.jetink.com.br"
+          fi
+
           PUBLIC_PATH="${SSH_TRACKING_DIR}/public_html"
-          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "mkdir -p ~/${PUBLIC_PATH} ~/${SSH_TRACKING_DIR}"
+          $SSH_CMD "${SSH_USER}@${SSH_HOST}" "mkdir -p ~/'${PUBLIC_PATH}' ~/'${SSH_TRACKING_DIR}'"
 
           rsync -az --delete \
             -e "$RSYNC_RSH" \
