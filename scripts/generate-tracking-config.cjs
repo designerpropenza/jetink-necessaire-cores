@@ -19,46 +19,72 @@ function phpEscape(value) {
 }
 
 function envStr(name, fallback = '') {
-  const val = String(process.env[name] ?? '').trim();
+  const val = String(process.env[name] ?? '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .trim();
   return val || fallback;
 }
 
-const gtmIdRaw = envStr('GTM_ID', 'GTM-XXXXXXX');
-const gtmCode = gtmIdRaw.replace(/^GTM-/i, '');
-const gtmId = phpEscape(gtmIdRaw);
+function cleanToken(name, fallback = '') {
+  return envStr(name, fallback).replace(/\s+/g, '');
+}
 
-const metaPixelId = phpEscape(envStr('META_PIXEL_ID'));
-const ga4Id = phpEscape(envStr('GA4_MEASUREMENT_ID'));
-const capiToken = phpEscape(envStr('META_CAPI_TOKEN', 'COLE_O_TOKEN_AQUI'));
-const testEventCode = phpEscape(envStr('META_TEST_EVENT_CODE'));
-const n8nWebhook = phpEscape(envStr('N8N_WEBHOOK_URL', 'COLE_A_URL_DO_WEBHOOK'));
-const n8nWebhookMotor = phpEscape(envStr('N8N_WEBHOOK_MOTOR'));
-const n8nSegredo = phpEscape(envStr('N8N_SEGREDO'));
-const chaveSaude = phpEscape(envStr('CHAVE_SAUDE', 'troque-por-uma-frase-longa-segura'));
+function cleanDigits(name, fallback = '') {
+  return envStr(name, fallback).replace(/\D+/g, '');
+}
+
+function cleanDomain(name, fallback = '') {
+  return envStr(name, fallback)
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .replace(/\s+/g, '');
+}
+
+function cleanOrigin(raw) {
+  const s = String(raw ?? '').trim().replace(/\/+$/, '');
+  if (!s) return '';
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return withProto.replace(/^(https?:\/\/[^/\s]+).*$/i, '$1').toLowerCase();
+}
+
+const gtmIdRaw = cleanToken('GTM_ID', 'GTM-XXXXXXX').toUpperCase();
+const gtmCode = gtmIdRaw.replace(/^GTM-/i, '');
+const gtmId = phpEscape(gtmCode ? `GTM-${gtmCode}` : 'GTM-XXXXXXX');
+
+const metaPixelId = phpEscape(cleanDigits('META_PIXEL_ID'));
+const ga4Id = phpEscape(cleanToken('GA4_MEASUREMENT_ID').toUpperCase());
+const capiToken = phpEscape(cleanToken('META_CAPI_TOKEN', 'COLE_O_TOKEN_AQUI'));
+const testEventCode = phpEscape(cleanToken('META_TEST_EVENT_CODE'));
+const n8nWebhook = phpEscape(cleanToken('N8N_WEBHOOK_URL', 'COLE_A_URL_DO_WEBHOOK'));
+const n8nWebhookMotor = phpEscape(cleanToken('N8N_WEBHOOK_MOTOR'));
+const n8nSegredo = phpEscape(cleanToken('N8N_SEGREDO'));
+const chaveSaude = phpEscape(cleanToken('CHAVE_SAUDE', 'troque-por-uma-frase-longa-segura'));
 
 const endpointDir = envStr('ENDPOINT_DIR', 'jt').replace(/[^a-zA-Z0-9_-]/g, '') || 'jt';
 const cookieSigla = envStr('COOKIE_SIGLA', 'jt').replace(/[^a-zA-Z0-9_]/g, '') || 'jt';
-const cookieDominio = phpEscape(envStr('COOKIE_DOMINIO'));
-const cookiePrivacidade = phpEscape(envStr('COOKIE_PRIVACIDADE', 'privacidade_site'));
+const cookieDominioRaw = cleanDomain('COOKIE_DOMINIO');
+const cookieDominio = phpEscape(cookieDominioRaw);
+const cookiePrivacidadeRaw = envStr('COOKIE_PRIVACIDADE', 'privacidade_site').replace(/\s+/g, '');
+const cookiePrivacidade = phpEscape(cookiePrivacidadeRaw);
 const privacidadeVersao = phpEscape(envStr('PRIVACIDADE_VERSAO', '2026-12-01'));
 const categoriaConteudo = phpEscape(envStr('CATEGORIA_CONTEUDO'));
 
 const formId = envStr('FORM_ID', 'lista_vip');
 const formName = envStr('FORM_NAME', 'Lista VIP');
-const whatsappNumero = envStr('WHATSAPP_NUMERO').replace(/\D/g, '');
+const whatsappNumero = cleanDigits('WHATSAPP_NUMERO');
 
 // Google Ads (Data Manager API)
-const googleCustomerId = phpEscape(envStr('GOOGLE_CUSTOMER_ID'));
-const googleLoginCustomerId = phpEscape(envStr('GOOGLE_LOGIN_CUSTOMER_ID'));
-const googleAcaoLead = phpEscape(envStr('GOOGLE_ACAO_LEAD'));
-const googleAcaoWhatsapp = phpEscape(envStr('GOOGLE_ACAO_WHATSAPP'));
-const googleAcaoCompra = phpEscape(envStr('GOOGLE_ACAO_COMPRA'));
+const googleCustomerId = phpEscape(cleanDigits('GOOGLE_CUSTOMER_ID'));
+const googleLoginCustomerId = phpEscape(cleanDigits('GOOGLE_LOGIN_CUSTOMER_ID'));
+const googleAcaoLead = phpEscape(cleanToken('GOOGLE_ACAO_LEAD'));
+const googleAcaoWhatsapp = phpEscape(cleanToken('GOOGLE_ACAO_WHATSAPP'));
+const googleAcaoCompra = phpEscape(cleanToken('GOOGLE_ACAO_COMPRA'));
 const googleSaJson = envStr('GOOGLE_SA_JSON');
 
-// Origens permitidas
-const origensRaw = process.env.ORIGENS_PERMITIDAS || '';
+// Origens permitidas (remove barras finais, caminhos e espaços)
+const origensRaw = envStr('ORIGENS_PERMITIDAS');
 const origens = origensRaw
-  ? origensRaw.split(',').map((o) => o.trim()).filter(Boolean)
+  ? Array.from(new Set(origensRaw.split(/[,;\s]+/).map(cleanOrigin).filter(Boolean)))
   : [];
 
 const origensPhp = origens.length
@@ -130,8 +156,8 @@ if (googleSaJson.trim()) {
 const trackingEnv = {
   endpointDir,
   cookieSigla,
-  cookiePrivacidade: String(process.env.COOKIE_PRIVACIDADE || 'privacidade_site'),
-  cookieDominio: String(process.env.COOKIE_DOMINIO || ''),
+  cookiePrivacidade: cookiePrivacidadeRaw,
+  cookieDominio: cookieDominioRaw,
   formId,
   formName,
   whatsappNumero
