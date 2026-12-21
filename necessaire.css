@@ -1603,12 +1603,16 @@ select.form-control option {
   text-align: center;
   gap: 0.5rem;
   width: 100%;
+  overflow: visible;
 }
 
 .turnstile-wrapper .cf-turnstile {
-  display: flex;
-  justify-content: center;
+  display: block;
+  width: 300px;
+  max-width: 100%;
   min-height: 65px;
+  margin: 0 auto;
+  overflow: visible;
 }
 
 .turnstile-notice,

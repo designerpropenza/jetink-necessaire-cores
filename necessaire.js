@@ -43,8 +43,10 @@
   const inputRevenda = $('#campo-revenda');
   const inputConsentimento = $('#campo-consentimento');
 
-  // Cloudflare Turnstile token handler
+  // Cloudflare Turnstile token handler (render explícito ao abrir Etapa 2)
   let turnstileToken = null;
+  let turnstileWidgetId = null;
+
   window.onTurnstileSuccess = function(token) {
     turnstileToken = token;
     const errTurnstile = $('#err-turnstile');
@@ -52,6 +54,23 @@
   };
   window.onTurnstileExpired = function() {
     turnstileToken = null;
+  };
+
+  function ensureTurnstileRendered() {
+    const el = $('.cf-turnstile');
+    if (!el || !window.turnstile || turnstileWidgetId !== null) return;
+    if (step2Panel && step2Panel.classList.contains('is-hidden')) return;
+    turnstileWidgetId = window.turnstile.render(el, {
+      sitekey: el.getAttribute('data-sitekey'),
+      action: el.getAttribute('data-action') || 'lista_vip',
+      theme: el.getAttribute('data-theme') || 'dark',
+      callback: (token) => window.onTurnstileSuccess(token),
+      'expired-callback': () => window.onTurnstileExpired()
+    });
+  }
+
+  window.onTurnstileApiLoad = function() {
+    ensureTurnstileRendered();
   };
 
   /* -------------------------------------------------------------
@@ -159,8 +178,8 @@
 
     const limite = new Promise((ok) => setTimeout(() => ok({}), 2500));
     const resp = await Promise.race([envio, limite]);
-    if (window.turnstile) {
-      try { window.turnstile.reset('.cf-turnstile'); } catch (_) {}
+    if (window.turnstile && turnstileWidgetId !== null) {
+      try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
       turnstileToken = null;
     }
     if (resp.status === 403 && resp.erro === 'turnstile') {
@@ -383,6 +402,7 @@
       // Transição visual para a etapa 2
       step1Panel.classList.add('is-hidden');
       step2Panel.classList.remove('is-hidden');
+      ensureTurnstileRendered();
 
       // Atualiza barra de progresso para 100%
       if (formProgressFill) formProgressFill.style.width = '100%';
