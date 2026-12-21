@@ -56,10 +56,16 @@
     turnstileToken = null;
   };
 
-  function ensureTurnstileRendered() {
+  function ensureTurnstileRendered(attempt = 0) {
     const el = $('.cf-turnstile');
-    if (!el || !window.turnstile || turnstileWidgetId !== null) return;
+    if (!el || turnstileWidgetId !== null) return;
     if (step2Panel && step2Panel.classList.contains('is-hidden')) return;
+    if (!window.turnstile) {
+      if (attempt < 30) {
+        setTimeout(() => ensureTurnstileRendered(attempt + 1), 150);
+      }
+      return;
+    }
     turnstileWidgetId = window.turnstile.render(el, {
       sitekey: el.getAttribute('data-sitekey'),
       action: el.getAttribute('data-action') || 'lista_vip',
@@ -68,10 +74,6 @@
       'expired-callback': () => window.onTurnstileExpired()
     });
   }
-
-  window.onTurnstileApiLoad = function() {
-    ensureTurnstileRendered();
-  };
 
   /* -------------------------------------------------------------
      RASTREAMENTO PADRÃO (GTM + dataLayer + /api/lead + LGPD)
