@@ -142,6 +142,7 @@
       fbp: lerCookie('_fbp'),
       fbc: lerCookie('_fbc'),
       website: payload.website || '',
+      'cf-turnstile-response': payload.cf_turnstile_response || '',
       timestamp: payload.submitted_at || new Date().toISOString()
     };
 
@@ -151,11 +152,24 @@
       body: JSON.stringify(corpo),
       credentials: 'same-origin',
       keepalive: true
-    }).then((r) => r.json()).catch(() => ({}));
+    }).then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      return { status: r.status, ...data };
+    }).catch(() => ({}));
 
     const limite = new Promise((ok) => setTimeout(() => ok({}), 2500));
     const resp = await Promise.race([envio, limite]);
-    return resp.lead_id || ('web_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+    if (window.turnstile) {
+      try { window.turnstile.reset('.cf-turnstile'); } catch (_) {}
+      turnstileToken = null;
+    }
+    if (resp.status === 403 && resp.erro === 'turnstile') {
+      return { ok: false, erro: 'turnstile' };
+    }
+    return {
+      ok: true,
+      lead_id: resp.lead_id || ('web_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8))
+    };
   }
 
   /* -------------------------------------------------------------
@@ -439,7 +453,13 @@
       };
 
       // Envia para /api/lead (n8n) e aguarda o lead_id do servidor (máx. 2,5s)
-      const leadId = await enviarLead(leadPayload);
+      const envioResp = await enviarLead(leadPayload);
+      if (!envioResp.ok) {
+        const errTurnstile = $('#err-turnstile');
+        if (errTurnstile) errTurnstile.style.display = 'block';
+        return;
+      }
+      const leadId = envioResp.lead_id;
       const origem = lerOrigem();
       const partesNome = leadPayload.nome.split(/\s+/);
       const formId = TRACKING_CFG.formId || 'lista_vip';

@@ -75,6 +75,59 @@ if (!empty($in['website'])) {
     exit;
 }
 
+// Verificação server-side do Cloudflare Turnstile (obrigatória).
+$turnstileToken = (string) ($in['cf-turnstile-response'] ?? $in['cf_turnstile_response'] ?? '');
+$turnstileSecret = trim((string) ($cfg['turnstile_secret'] ?? ''));
+$turnstileHosts = array_values(array_filter(array_map(
+    'strtolower',
+    (array) ($cfg['turnstile_hostnames'] ?? array_map(
+        static fn($o) => (string) parse_url((string) $o, PHP_URL_HOST),
+        (array) ($cfg['origens'] ?? [])
+    ))
+), static fn($h) => $h !== '' && $h !== 'localhost' && $h !== '127.0.0.1'));
+
+if (
+    $turnstileSecret === '' ||
+    $turnstileToken === '' ||
+    strlen($turnstileToken) > 2048 ||
+    empty($turnstileHosts)
+) {
+    http_response_code(403);
+    echo '{"ok":false,"erro":"turnstile"}';
+    exit;
+}
+
+$svPayload = http_build_query([
+    'secret' => $turnstileSecret,
+    'response' => $turnstileToken,
+    'remoteip' => (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? ''),
+]);
+$svCh = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+curl_setopt_array($svCh, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => $svPayload,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 5,
+    CURLOPT_TIMEOUT => 10,
+]);
+$svRaw = curl_exec($svCh);
+$svHttp = (int) curl_getinfo($svCh, CURLINFO_HTTP_CODE);
+curl_close($svCh);
+$sv = is_string($svRaw) ? json_decode($svRaw, true) : null;
+
+if (
+    $svHttp !== 200 ||
+    !is_array($sv) ||
+    empty($sv['success']) ||
+    ($sv['action'] ?? '') !== 'lista_vip' ||
+    !in_array(strtolower((string) ($sv['hostname'] ?? '')), $turnstileHosts, true)
+) {
+    http_response_code(403);
+    echo '{"ok":false,"erro":"turnstile"}';
+    exit;
+}
+
 $email = strtolower(txt($in['email'] ?? '', 200));
 $telefone = preg_replace('/\D/', '', (string) ($in['telefone'] ?? ''));
 $nome = txt($in['nome'] ?? '', 150);

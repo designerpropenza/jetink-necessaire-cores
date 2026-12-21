@@ -32,6 +32,7 @@ jobs:
           N8N_WEBHOOK_MOTOR: ${{ vars.N8N_WEBHOOK_MOTOR || secrets.N8N_WEBHOOK_MOTOR }}
           N8N_SEGREDO: ${{ secrets.N8N_SEGREDO || vars.N8N_SEGREDO }}
           CHAVE_SAUDE: ${{ secrets.CHAVE_SAUDE || vars.CHAVE_SAUDE }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           ENDPOINT_DIR: 'jt'
           COOKIE_SIGLA: 'jt'
           COOKIE_DOMINIO: ${{ vars.COOKIE_DOMINIO || '' }}

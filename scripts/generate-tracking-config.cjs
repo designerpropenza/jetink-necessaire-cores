@@ -59,6 +59,7 @@ const n8nWebhook = phpEscape(cleanToken('N8N_WEBHOOK_URL', 'COLE_A_URL_DO_WEBHOO
 const n8nWebhookMotor = phpEscape(cleanToken('N8N_WEBHOOK_MOTOR'));
 const n8nSegredo = phpEscape(cleanToken('N8N_SEGREDO'));
 const chaveSaude = phpEscape(cleanToken('CHAVE_SAUDE', 'troque-por-uma-frase-longa-segura'));
+const turnstileSecret = phpEscape(cleanToken('TURNSTILE_SECRET'));
 
 const endpointDir = envStr('ENDPOINT_DIR', 'jt').replace(/[^a-zA-Z0-9_-]/g, '') || 'jt';
 const cookieSigla = envStr('COOKIE_SIGLA', 'jt').replace(/[^a-zA-Z0-9_]/g, '') || 'jt';
@@ -125,6 +126,7 @@ ${origensPhp}
     // ------------------------------------------------------------ Banco local e Diagnóstico de Saúde
     'banco' => __DIR__ . '/rastreio-dados.sqlite',
     'chave_saude' => '${chaveSaude}',
+    'turnstile_secret' => '${turnstileSecret}',
 
     // ------------------------------------------------------------ Google Ads (Data Manager API)
     'google_sa_arquivo' => __DIR__ . '/google-sa.json',
